@@ -1,15 +1,16 @@
-import { ExternalLink, Images, PlayCircle } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Images, PlayCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AnimateOnScroll from "@/components/AnimateOnScroll";
 import GalleryShowcase from "@/components/GalleryShowcase";
 import { getGalleryYears, getTestimonialPairs } from "@/lib/gallery-photos";
+import { PHOTOS_2026_URL } from "@/data/gallery";
 
 export const revalidate = 60;
 
 export const metadata = {
   title: "Gallery — FlutterBytes Conference",
-  description: "Photos and livestreams from every edition of FlutterBytes Conference — 2022 to 2025.",
+  description: "Photos and livestreams from every edition of FlutterBytes Conference — 2022 to 2026.",
 };
 
 type LinkItem = { label: string; href: string; kind: "photos" | "youtube" };
@@ -20,6 +21,12 @@ type Edition = { year: string; note?: string; items: LinkItem[] };
  * (kind: "youtube"). Photo albums live on Google Drive / Google Photos.
  */
 const EDITIONS: Edition[] = [
+  {
+    year: "2026",
+    items: [
+      { label: "Photo album", href: PHOTOS_2026_URL, kind: "photos" },
+    ],
+  },
   {
     year: "2025",
     items: [
@@ -75,6 +82,14 @@ export default function GalleryPage() {
               A few highlights below — and the full photo albums and livestreams from
               every edition, all in one place.
             </p>
+            <a
+              href={PHOTOS_2026_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-8 inline-flex items-center gap-2 rounded-full px-6 py-3 font-gigasans font-semibold text-white bg-fbc-blue hover:bg-fbc-glow transition-all shadow-[0_0_24px_rgba(42,157,244,0.45)]"
+            >
+              <Images size={17} /> Explore FlutterBytes 2026 in pictures <ArrowUpRight size={17} />
+            </a>
           </div>
         </div>
 

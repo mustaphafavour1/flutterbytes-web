@@ -3,17 +3,17 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, Ticket, Trophy, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Images, Ticket, Trophy } from "lucide-react";
 import AnimateOnScroll from "@/components/AnimateOnScroll";
 import {
   HACKATHON_APPLY_URL, TICKETS_URL, HACKATHON_OPENS, HACKATHON_CLOSES,
   WINNERS_START, WINNERS_END, hackathonPhase, type HackathonPhase,
 } from "@/data/hackathon";
+import { PHOTOS_2026_URL } from "@/data/gallery";
 import { btnPrimary, GRADIENT_RING, GLASS_PANEL } from "./styles";
 
 const DAY = 86_400_000;
-const CYCLE_MS = 3200; // eligibility auto-cycle interval
-const EASE_GENTLE = [0.4, 0, 0.2, 1] as const; // soft ease-in-out for the eligibility card expanding
+const EASE_GENTLE = [0.4, 0, 0.2, 1] as const; // soft ease-in-out for "Read more"
 
 /* ─────────────────────────── content ─────────────────────────── */
 
@@ -73,39 +73,6 @@ const TERMINAL: Record<HackathonPhase, { title: string; lines: Line[] }> = {
   },
 };
 
-const STAGES = [
-  { key: "open",  label: "Hackathon opens",    date: "Oct 23",              start: HACKATHON_OPENS,  end: HACKATHON_OPENS },
-  { key: "build", label: "Build & deploy",     date: "Oct 23–30",           start: HACKATHON_OPENS,  end: HACKATHON_CLOSES },
-  { key: "close", label: "Applications close", date: "Oct 30, 11:59pm WAT", start: HACKATHON_CLOSES, end: HACKATHON_CLOSES },
-  { key: "judge", label: "Judging",            date: "Oct 30–Nov 6",        start: HACKATHON_CLOSES, end: WINNERS_START },
-  { key: "crown", label: "Winners at FBC",     date: "Nov 6–7",             start: WINNERS_START,    end: WINNERS_END },
-];
-
-type StageStatus = "done" | "live" | "next";
-const stageStatus = (s: (typeof STAGES)[number], now: number): StageStatus =>
-  now >= s.end ? "done" : now >= s.start ? "live" : "next";
-
-const RULES = [
-  { emoji: "🧑‍💻", title: "Solo builds",        sub: "Individuals only",    detail: "Each entry comes from one person.",                          label: "Teams",       value: "Not allowed" },
-  { emoji: "⚙️",   title: "Built on Serverpod", sub: "Backend framework",   detail: "Your product runs on a Serverpod backend.",                  label: "Must use",    value: "Serverpod" },
-  { emoji: "☁️",   title: "Live on the cloud",  sub: "Serverpod Cloud",     detail: "Your product is deployed and running on Serverpod Cloud.",   label: "Verified by", value: "The Serverpod team" },
-  { emoji: "🔒",   title: "Closed source",      sub: "Code stays private",  detail: "Keep your code private and keep ownership of your product.", label: "Ownership",   value: "Stays with you" },
-  { emoji: "🛠️",   title: "Keep building",      sub: "After the hackathon", detail: "Your product is yours to keep shipping.",                    label: "Roadmap",     value: "Yours to decide" },
-];
-
-const SUBMIT_ITEMS: [string, string][] = [
-  ["Project ID", "From Serverpod Cloud"],
-  ["Description", "The product + the problem it solves"],
-  ["Live link", "To the running product"],
-  ["Demo video", "Short; a Google Drive link"],
-];
-
-const CRITERIA: [string, string][] = [
-  ["Finish & polish", "Works from start to end"],
-  ["Problem clarity", "Who it's for, and why"],
-  ["Completeness", "Delivers what it set out to build"],
-];
-
 const PRIZES = [
   { place: "1st", total: "$400", cash: "$200", credits: "$200", color: "#E5C07B", podium: "sm:h-44", order: "order-1 sm:order-2", featured: true },
   { place: "2nd", total: "$200", cash: "$100", credits: "$100", color: "#94A3B8", podium: "sm:h-32", order: "order-2 sm:order-1", featured: false },
@@ -143,13 +110,6 @@ const WINNERS = [
 type Winner = (typeof WINNERS)[number];
 
 /* ─────────────────────────── styles & motion ─────────────────────────── */
-
-/** Eligibility card: fill and 1px border both fade in from 0% (top) to 100% (bottom). */
-const RULE_CARD = {
-  "--ring-w": "1px",
-  "--ring-bg": "linear-gradient(to bottom, rgb(var(--color-border) / 0), rgb(var(--color-border) / 1))",
-  background: "linear-gradient(to bottom, rgb(var(--color-card) / 0), rgb(var(--color-card) / 1))",
-} as React.CSSProperties;
 
 const stagger = (gap: number): Variants => ({
   hidden: {},
@@ -291,29 +251,6 @@ function CoBrandSticker() {
   );
 }
 
-function StageNode({ status, index }: { status: StageStatus; index: number }) {
-  if (status === "done") {
-    return (
-      <span className="relative z-10 flex w-10 h-10 flex-shrink-0 items-center justify-center rounded-full bg-fbc-blue text-white shadow-[0_0_16px_rgba(42,157,244,0.45)]">
-        <Check size={18} strokeWidth={3} />
-      </span>
-    );
-  }
-  if (status === "live") {
-    return (
-      <span className="relative z-10 flex w-10 h-10 flex-shrink-0 items-center justify-center rounded-full bg-fbc-card border-2 border-fbc-blue">
-        <span className="absolute inline-flex h-full w-full rounded-full bg-fbc-blue/30 animate-ping" />
-        <span className="relative w-3 h-3 rounded-full bg-fbc-blue" />
-      </span>
-    );
-  }
-  return (
-    <span className="relative z-10 flex w-10 h-10 flex-shrink-0 items-center justify-center rounded-full bg-fbc-card border border-fbc-border font-mono text-xs text-fbc-muted">
-      {String(index).padStart(2, "0")}
-    </span>
-  );
-}
-
 function PrimaryCta({ phase }: { phase: HackathonPhase }) {
   if (phase === "open") {
     return (
@@ -330,9 +267,9 @@ function PrimaryCta({ phase }: { phase: HackathonPhase }) {
     );
   }
   return (
-    <Link href="/" className={btnPrimary}>
-      Explore FlutterBytes 2026 <ArrowRight size={17} />
-    </Link>
+    <a href="#winners" className={btnPrimary}>
+      Meet the winners <ArrowDown size={17} />
+    </a>
   );
 }
 
@@ -434,101 +371,6 @@ function WinnerCard({ w }: { w: Winner }) {
   );
 }
 
-/* Eligibility rule: base column + the lifted card shown when active */
-function RuleBase({ r }: { r: (typeof RULES)[number] }) {
-  return (
-    <>
-      <span className="block text-4xl leading-none" aria-hidden="true">{r.emoji}</span>
-      <p className="font-gigasans font-semibold text-lg xl:text-xl text-fbc-white mt-6">{r.title}</p>
-      <p className="text-fbc-muted text-xs mt-1">{r.sub}</p>
-    </>
-  );
-}
-
-function RuleDetail({ r }: { r: (typeof RULES)[number] }) {
-  return (
-    <>
-      <p className="text-fbc-muted text-sm leading-relaxed">{r.detail}</p>
-      <div className="mt-5 pt-4 border-t border-fbc-border/70">
-        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-fbc-muted/70">{r.label}</p>
-        <p className="text-sm text-fbc-blue mt-1">{r.value}</p>
-      </div>
-    </>
-  );
-}
-
-function RulesRow() {
-  const [active, setActive] = useState(0);
-  const [hovering, setHovering] = useState(false);
-
-  // Auto-cycle the highlighted rule until the visitor hovers one.
-  useEffect(() => {
-    if (hovering) return;
-    const id = setInterval(() => setActive((a) => (a + 1) % RULES.length), CYCLE_MS);
-    return () => clearInterval(id);
-  }, [hovering]);
-
-  return (
-    <div
-      className="grid grid-cols-1 lg:grid-cols-5 border-b border-fbc-border/70 divide-y divide-fbc-border/70 lg:divide-y-0 lg:divide-x"
-      onMouseLeave={() => setHovering(false)}
-    >
-      {RULES.map((r, i) => {
-        const on = active === i;
-        return (
-          <div
-            key={r.title}
-            className="relative px-6 py-8"
-            onMouseEnter={() => { setHovering(true); setActive(i); }}
-          >
-            {/* in-flow copy: the content on phones/tablets; on desktop an invisible spacer for the panel below */}
-            <div className="lg:invisible"><RuleBase r={r} /></div>
-            <div className="lg:hidden mt-5"><RuleDetail r={r} /></div>
-
-            {/* desktop: the title stays put while the card fades in and the details expand below it */}
-            <div className="hidden lg:block absolute inset-x-0 top-0 z-20 px-6 pt-8 pb-7">
-              <motion.div
-                className="grad-ring absolute inset-0 rounded-xl overflow-hidden"
-                style={RULE_CARD}
-                initial={false}
-                animate={{ opacity: on ? 1 : 0 }}
-                transition={{ duration: 0.75, ease: EASE_GENTLE }}
-                aria-hidden="true"
-              >
-                {/* tiny progress line while auto-cycling: shows when it moves to the next rule */}
-                {on && !hovering && (
-                  <span className="absolute bottom-0 inset-x-0 h-[2px] bg-fbc-border/40">
-                    <motion.span
-                      className="block h-full bg-fbc-blue origin-left"
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: CYCLE_MS / 1000, ease: "linear" }}
-                    />
-                  </span>
-                )}
-              </motion.div>
-              <div className="relative">
-                <RuleBase r={r} />
-                <motion.div
-                  className="overflow-hidden"
-                  initial={false}
-                  animate={{ height: on ? "auto" : 0, opacity: on ? 1 : 0 }}
-                  transition={{
-                    height: { duration: 0.75, ease: EASE_GENTLE },
-                    opacity: { duration: 0.55, ease: "easeOut", delay: on ? 0.2 : 0 },
-                  }}
-                >
-                  <div className="pt-5"><RuleDetail r={r} /></div>
-                </motion.div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 /* ─────────────────────────── page ─────────────────────────── */
 
 export default function HackathonContent({ serverNow }: { serverNow: number }) {
@@ -556,20 +398,12 @@ export default function HackathonContent({ serverNow }: { serverNow: number }) {
   const hero = HERO[phase];
   const term = TERMINAL[phase];
 
-  const statuses = STAGES.map((s) => stageStatus(s, now));
-  const reached = statuses.reduce((acc, st, i) => (st !== "next" ? i : acc), -1);
-  const fill = Math.max(0, reached) / (STAGES.length - 1);
-
   const countdown =
     phase === "open"
       ? { label: "Closes in", target: HACKATHON_CLOSES }
       : phase === "closed" && now < WINNERS_START
       ? { label: "Winners in", target: WINNERS_START }
       : null;
-
-  const pillClass =
-    "group inline-flex items-center gap-3 rounded-full border border-fbc-border bg-fbc-card/50 backdrop-blur px-7 py-4 text-sm sm:text-base text-fbc-white hover:border-fbc-blue/60 transition-all";
-  const pillArrow = <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />;
 
   return (
     <>
@@ -613,12 +447,6 @@ export default function HackathonContent({ serverNow }: { serverNow: number }) {
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <PrimaryCta phase={phase} />
-              <a
-                href={phase === "open" ? "#how" : phase === "closed" ? "#prizes" : "#winners"}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-fbc-muted hover:text-fbc-white transition-colors"
-              >
-                {phase === "open" ? "How it works" : phase === "closed" ? "See the prizes" : "Meet the winners"} <ArrowDown size={14} />
-              </a>
             </div>
             {phase === "open" && (
               <p className="text-fbc-muted/60 text-xs mt-4">Closes Fri, Oct 30 · 11:59pm WAT</p>
@@ -678,220 +506,24 @@ export default function HackathonContent({ serverNow }: { serverNow: number }) {
         </section>
       )}
 
-      {/* ───────── TIMELINE ───────── */}
-      <section id="timeline" className="relative sec-bg-2 py-16 sm:py-24 scroll-mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AnimateOnScroll>
-            <div className="text-center mb-10">
-              <Eyebrow center>Timeline</Eyebrow>
-              <h2 className="font-gigasans font-bold text-3xl md:text-5xl text-fbc-white">One week to ship</h2>
-            </div>
-          </AnimateOnScroll>
-
-          <AnimateOnScroll delay={0.1}>
-            <div className="rounded-3xl border border-fbc-border bg-fbc-card/85 backdrop-blur p-6 sm:p-10">
-              <ol className="relative grid grid-cols-1 gap-8 lg:grid-cols-5 lg:gap-4">
-                <span className="hidden lg:block absolute top-5 left-[10%] right-[10%] h-px bg-fbc-border" aria-hidden="true" />
-                <span
-                  className="hidden lg:block absolute top-5 left-[10%] h-px bg-fbc-blue transition-all duration-700"
-                  style={{ width: `${fill * 80}%` }}
-                  aria-hidden="true"
-                />
-                {STAGES.map((s, i) => {
-                  const st = statuses[i];
-                  return (
-                    <li key={s.key} className="relative flex lg:flex-col items-start lg:items-center gap-4 lg:gap-3 lg:text-center">
-                      {i < STAGES.length - 1 && (
-                        <span
-                          className={`lg:hidden absolute left-5 top-10 -bottom-8 w-px ${st === "done" ? "bg-fbc-blue" : "bg-fbc-border"}`}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <StageNode status={st} index={i + 1} />
-                      <div>
-                        <p className={`font-gigasans font-semibold leading-snug ${st === "next" ? "text-fbc-white/70" : "text-fbc-white"}`}>
-                          {s.label}
-                          {st === "live" && (
-                            <span className="ml-2 align-middle font-mono text-[9px] uppercase tracking-widest rounded-full bg-fbc-blue/15 text-fbc-blue px-2 py-0.5">
-                              now
-                            </span>
-                          )}
-                        </p>
-                        <p className="font-mono text-xs text-fbc-blue mt-1">{s.date}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          </AnimateOnScroll>
-        </div>
-      </section>
-
-      {/* ───────── ELIGIBILITY ───────── */}
-      <section id="rules" className="relative sec-plain py-20 sm:py-28 scroll-mt-16 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AnimateOnScroll>
-            <Eyebrow center>Eligibility</Eyebrow>
-            <h2 className="font-gigasans font-bold text-5xl sm:text-6xl lg:text-7xl leading-[0.95] tracking-tight text-center mb-14 lg:mb-16">
-              <span className="block text-fbc-white">Build solo.</span>
-              <span className="block text-fbc-muted/45">Ship it live.</span>
-            </h2>
-          </AnimateOnScroll>
-
-          <AnimateOnScroll delay={0.1}>
-            <RulesRow />
-          </AnimateOnScroll>
-
-          <div className="flex justify-center mt-12 lg:mt-48">
-            {phase === "open" ? (
-              <ApplyLink className={pillClass}>Apply now {pillArrow}</ApplyLink>
-            ) : phase === "closed" ? (
-              <a href={TICKETS_URL} target="_blank" rel="noopener noreferrer" className={pillClass}>
-                Get tickets to see the winners {pillArrow}
-              </a>
-            ) : (
-              <Link href="/" className={pillClass}>Explore FlutterBytes 2026 {pillArrow}</Link>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ───────── HOW IT WORKS: SUBMIT → VERIFY → SCORE ───────── */}
-      <section id="how" className="relative sec-bg-3 py-16 sm:py-24 scroll-mt-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AnimateOnScroll>
-            <div className="text-center mb-12">
-              <Eyebrow center>How it works</Eyebrow>
-              <h2 className="font-gigasans font-bold text-3xl md:text-5xl text-fbc-white">Submit. Verify. Score.</h2>
-            </div>
-          </AnimateOnScroll>
-
-          <motion.div
-            variants={stagger(0.2)}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, margin: "-80px" }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-4"
-          >
-            {/* 01 Submit */}
-            <motion.div variants={rise} className="relative h-full overflow-hidden rounded-3xl border border-fbc-border p-7">
-              <span className="absolute right-6 top-5 font-gigasans font-black text-6xl leading-none text-fbc-blue/15 select-none" aria-hidden="true">01</span>
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-fbc-blue">By Oct 30</p>
-              <h3 className="font-gigasans font-bold text-2xl text-fbc-white mt-2 mb-5">Submit</h3>
-              <ul className="space-y-3">
-                {SUBMIT_ITEMS.map(([a, b]) => (
-                  <li key={a} className="flex gap-2.5">
-                    <Check size={15} className="text-emerald-500 mt-0.5 flex-shrink-0" strokeWidth={3} />
-                    <div>
-                      <p className="text-sm text-fbc-white leading-tight">{a}</p>
-                      <p className="text-xs text-fbc-muted mt-0.5">{b}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-
-            {/* 02 Verify */}
-            <motion.div variants={rise} className="relative h-full overflow-hidden rounded-3xl border border-fbc-border p-7">
-              <span className="absolute right-6 top-5 font-gigasans font-black text-6xl leading-none text-fbc-blue/15 select-none" aria-hidden="true">02</span>
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-fbc-blue">Pass or fail</p>
-              <h3 className="font-gigasans font-bold text-2xl text-fbc-white mt-2 mb-5">Verify</h3>
-              <p className="text-sm text-fbc-muted leading-relaxed">
-                The Serverpod team checks that your project ID exists on Serverpod Cloud.
+      {/* ───────── THAT'S A WRAP: the event in pictures ───────── */}
+      {phase === "ended" && (
+        <section className="relative sec-bg-2 py-20 sm:py-24 overflow-hidden">
+          <div className="relative max-w-2xl mx-auto px-4 sm:px-6 text-center">
+            <AnimateOnScroll>
+              <h2 className="font-gigasans font-bold text-4xl md:text-5xl text-fbc-white leading-tight mb-4">That&apos;s a wrap.</h2>
+              <p className="text-fbc-muted text-sm sm:text-base mb-8">
+                Thank you to every builder who shipped. Relive FlutterBytes 2026, from the stage to the hallways.
               </p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-500">
-                  <Check size={12} strokeWidth={3} /> Pass: judged
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-fbc-border px-3 py-1 text-xs text-fbc-muted">
-                  <X size={12} strokeWidth={3} /> Fail: out
-                </span>
+              <div className="flex justify-center">
+                <a href={PHOTOS_2026_URL} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+                  <Images size={17} /> Explore FlutterBytes 2026 in pictures <ArrowUpRight size={17} />
+                </a>
               </div>
-            </motion.div>
-
-            {/* 03 Score */}
-            <motion.div variants={rise} className="relative h-full overflow-hidden rounded-3xl border border-fbc-border p-7">
-              <span className="absolute right-6 top-5 font-gigasans font-black text-6xl leading-none text-fbc-blue/15 select-none" aria-hidden="true">03</span>
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-fbc-blue">3 judges</p>
-              <h3 className="font-gigasans font-bold text-2xl text-fbc-white mt-2 mb-5">Score</h3>
-              <ul className="space-y-3">
-                {CRITERIA.map(([a, b]) => (
-                  <li key={a} className="flex gap-2.5">
-                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-fbc-blue flex-shrink-0" />
-                    <div>
-                      <p className="text-sm text-fbc-white leading-tight">{a}</p>
-                      <p className="text-xs text-fbc-muted mt-0.5">{b}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ───────── PRIZES (the winner cards show them once it has ended) ───────── */}
-      {phase !== "ended" && (
-      <section id="prizes" className="relative sec-plain py-16 sm:py-24 scroll-mt-16 overflow-hidden">
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[36rem] h-72 rounded-full bg-[#E5C07B]/10 blur-[120px] pointer-events-none" aria-hidden="true" />
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AnimateOnScroll>
-            <div className="text-center mb-12">
-              <Eyebrow center>Prizes</Eyebrow>
-              <h2 className="font-gigasans font-bold text-3xl md:text-5xl text-fbc-white mb-3">$700 up for grabs</h2>
-              <p className="text-fbc-muted max-w-lg mx-auto">Cash, plus matching Serverpod Cloud credits, for the top three builders.</p>
-            </div>
-          </AnimateOnScroll>
-
-          {/* DOM order is 1st → 2nd → 3rd, so they reveal in that order (layout still puts 1st in the middle) */}
-          <motion.div
-            variants={stagger(0.25)}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, margin: "-80px" }}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
-          >
-            {PRIZES.map((p) => (
-              <motion.div key={p.place} variants={rise} className={`group flex flex-col ${p.order}`}>
-                <div className="hairline rounded-3xl bg-fbc-card p-6 text-center" style={p.featured ? featuredGlow : undefined}>
-                  <div className="mb-4"><PlaceChip p={p} /></div>
-                  <p className="font-gigasans font-bold text-4xl sm:text-5xl text-fbc-white leading-none">{p.total}</p>
-                  <p className="text-fbc-muted text-xs mt-2 mb-5">total value</p>
-                  <PrizeBoxes p={p} />
-                </div>
-                <Podium p={p} />
-              </motion.div>
-            ))}
-          </motion.div>
-
-          <p className="text-center text-fbc-muted text-sm mt-8 max-w-xl mx-auto">
-            Only the three winners get Serverpod credits; equal to their cash prizes
-          </p>
-        </div>
-      </section>
+            </AnimateOnScroll>
+          </div>
+        </section>
       )}
-
-      {/* ───────── FINAL CTA ───────── */}
-      <section className="relative sec-bg-1 py-20 sm:py-24 overflow-hidden">
-        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 text-center">
-          <AnimateOnScroll>
-            <h2 className="font-gigasans font-bold text-4xl md:text-5xl text-fbc-white leading-tight mb-4">
-              {phase === "open" ? "Ready to ship?" : phase === "closed" ? "Applications are closed." : "That's a wrap."}
-            </h2>
-            <p className="text-fbc-muted text-sm sm:text-base mb-8">
-              {phase === "open"
-                ? "Applications close Fri, Oct 30 · 11:59pm WAT."
-                : phase === "closed"
-                ? "See the winners crowned live at FlutterBytes 2026, Nov 6–7."
-                : "Thank you to every builder who shipped."}
-            </p>
-            <div className="flex justify-center">
-              <PrimaryCta phase={phase} />
-            </div>
-          </AnimateOnScroll>
-        </div>
-      </section>
     </>
   );
 }

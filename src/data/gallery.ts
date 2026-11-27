@@ -1,3 +1,6 @@
+/** Full photo album for FlutterBytes 2026 (Google Drive, viewable by anyone with the link). */
+export const PHOTOS_2026_URL = "https://drive.google.com/drive/folders/1KFr4PNCrzHxM5Qq65493UKBysWjodPMV";
+
 export interface GalleryItem {
   id: string;
   type: 'photo' | 'screenshot';
