@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, type Variants } from "framer-motion";
-import { ArrowDown, ArrowRight, Check, Ticket, Trophy, X } from "lucide-react";
+import { motion, AnimatePresence, type Variants } from "framer-motion";
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Ticket, Trophy, X } from "lucide-react";
 import AnimateOnScroll from "@/components/AnimateOnScroll";
 import {
   HACKATHON_APPLY_URL, TICKETS_URL, HACKATHON_OPENS, HACKATHON_CLOSES,
@@ -34,7 +34,7 @@ const HERO: Record<HackathonPhase, { status: string; h1a: string; h1b: string; s
     status: "Hackathon concluded",
     h1a: "That's a wrap.",
     h1b: "Winners crowned on stage.",
-    sub: "The winners were announced live at FlutterBytes 2026 in Lagos.",
+    sub: "MediLink, Pathfinder and Quiz Night took the top three, announced live at FlutterBytes 2026 in Lagos.",
   },
 };
 
@@ -62,12 +62,13 @@ const TERMINAL: Record<HackathonPhase, { title: string; lines: Line[] }> = {
     ],
   },
   ended: {
-    title: "status.log",
+    title: "winners.log",
     lines: [
-      { kind: "cmd", text: "cat status.log" },
-      { kind: "ok", text: "applications closed" },
-      { kind: "ok", text: "judging complete" },
-      { kind: "ok", text: "winners announced at FBC 2026" },
+      { kind: "cmd", text: "cat winners.log" },
+      { kind: "ok", text: "1st: MediLink" },
+      { kind: "ok", text: "2nd: Pathfinder" },
+      { kind: "ok", text: "3rd: Quiz Night" },
+      { kind: "comment", text: "crowned live at FBC 2026, Lagos" },
     ],
   },
 };
@@ -110,6 +111,36 @@ const PRIZES = [
   { place: "2nd", total: "$200", cash: "$100", credits: "$100", color: "#94A3B8", podium: "sm:h-32", order: "order-2 sm:order-1", featured: false },
   { place: "3rd", total: "$100", cash: "$50",  credits: "$50",  color: "#B87333", podium: "sm:h-24", order: "order-3",            featured: false },
 ];
+type Prize = (typeof PRIZES)[number];
+
+/** Announced at FlutterBytes 2026; shown once the hackathon has ended. */
+const WINNERS = [
+  {
+    place: "1st",
+    name: "Hermès THON",
+    project: "MediLink",
+    url: "https://medilink.serverpod.space/",
+    summary: "An AI-powered digital healthcare platform that connects patients with verified doctors for accessible and coordinated medical care.",
+    more: "It supports symptom reporting, virtual consultations, home nursing requests, hospital referrals, and secure digital prescriptions. Built with Flutter and Serverpod, MediLink aims to make healthcare more accessible, efficient, and reliable.",
+  },
+  {
+    place: "2nd",
+    name: "Michael Omijie",
+    project: "Pathfinder",
+    url: "https://pathfinder-flutterbytes.vercel.app/",
+    summary: "An adaptive learning platform designed for Nigerian schools.",
+    more: "It personalizes lessons and quizzes based on students' preferred learning styles while giving teachers tools to manage classes, share learning materials, and monitor student progress. Powered by Serverpod Cloud, Pathfinder aims to make learning more engaging and inclusive.",
+  },
+  {
+    place: "3rd",
+    name: "Clement Babaniyi",
+    project: "Quiz Night",
+    url: "https://quiznight.serverpod.space/",
+    summary: "A real-time multiplayer quiz platform inspired by traditional school quiz competitions.",
+    more: "Hosts can generate questions using AI, while participants join through a simple game code or QR scan. With timed answers, elimination rounds, live leaderboards, and an exciting final buzzer round, Quiz Night brings a competitive and interactive twist to online quizzes.",
+  },
+];
+type Winner = (typeof WINNERS)[number];
 
 /* ─────────────────────────── styles & motion ─────────────────────────── */
 
@@ -305,6 +336,104 @@ function PrimaryCta({ phase }: { phase: HackathonPhase }) {
   );
 }
 
+/* Prizes & winners share these */
+const featuredGlow = { "--hl": "rgba(229,192,123,0.95)", "--hl-extra": "0 0 40px rgba(229,192,123,0.1)" } as React.CSSProperties;
+const prizeOf = (place: string) => PRIZES.find((p) => p.place === place)!;
+
+function PlaceChip({ p }: { p: Prize }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-semibold uppercase tracking-widest"
+      style={{ color: p.color, background: `${p.color}1f` }}
+    >
+      {p.featured && <Trophy size={13} />}
+      {p.place}
+    </span>
+  );
+}
+
+function PrizeBoxes({ p }: { p: Prize }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 text-left">
+      <div className="hairline rounded-xl bg-fbc-navy/40 px-3 py-2">
+        <p className="text-fbc-muted text-[10px] uppercase tracking-wider">Cash</p>
+        <p className="font-gigasans font-semibold text-fbc-white">{p.cash}</p>
+      </div>
+      <div className="hairline rounded-xl bg-fbc-navy/40 px-3 py-2">
+        <p className="text-fbc-muted text-[10px] uppercase tracking-wider">Cloud credits</p>
+        <p className="font-gigasans font-semibold text-fbc-white">{p.credits}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Podium block: fill and border both fade out towards the bottom; faded, tilted 1st / 2nd / 3rd. */
+function Podium({ p }: { p: Prize }) {
+  return (
+    <motion.div
+      variants={grow}
+      className={`grad-ring hidden sm:flex relative mt-3 rounded-t-2xl items-center justify-center overflow-hidden origin-bottom ${p.podium}`}
+      style={{
+        background: `linear-gradient(to bottom, ${p.color}26, transparent)`,
+        "--ring-w": "1px",
+        "--ring-bg": `linear-gradient(to bottom, ${p.color}, transparent)`,
+      } as React.CSSProperties}
+      aria-hidden="true"
+    >
+      <span
+        className="font-gigasans font-black text-7xl leading-none select-none opacity-[0.12]"
+        style={{ color: p.color, transform: "rotate(-30deg)" }}
+      >
+        {p.place}
+      </span>
+    </motion.div>
+  );
+}
+
+function WinnerCard({ w }: { w: Winner }) {
+  const [open, setOpen] = useState(false);
+  const p = prizeOf(w.place);
+  return (
+    <div className="hairline rounded-3xl bg-fbc-card p-6 text-center" style={p.featured ? featuredGlow : undefined}>
+      <PlaceChip p={p} />
+      <h3 className="font-gigasans font-bold text-3xl text-fbc-white leading-tight mt-4">{w.project}</h3>
+      <p className="text-sm text-fbc-muted mt-1">by <span className="text-fbc-white">{w.name}</span></p>
+      <p className="text-sm text-fbc-muted leading-relaxed mt-4 sm:min-h-[4.25rem]">{w.summary}</p>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.p
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.35, ease: EASE_GENTLE }}
+            className="overflow-hidden text-sm text-fbc-muted leading-relaxed"
+          >
+            <span className="block pt-2">{w.more}</span>
+          </motion.p>
+        )}
+      </AnimatePresence>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="mt-2 text-xs font-semibold text-fbc-blue hover:underline underline-offset-2"
+      >
+        {open ? "Show less" : "Read more"}
+      </button>
+      <div className="mt-5"><PrizeBoxes p={p} /></div>
+      <a
+        href={w.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group mt-5 inline-flex items-center gap-1.5 rounded-full border border-fbc-border px-5 py-2.5 text-sm font-semibold text-fbc-white hover:border-fbc-blue/60 transition-colors"
+      >
+        Visit {w.project}
+        <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </a>
+    </div>
+  );
+}
+
 /* Eligibility rule: base column + the lifted card shown when active */
 function RuleBase({ r }: { r: (typeof RULES)[number] }) {
   return (
@@ -485,10 +614,10 @@ export default function HackathonContent({ serverNow }: { serverNow: number }) {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <PrimaryCta phase={phase} />
               <a
-                href={phase === "open" ? "#how" : "#prizes"}
+                href={phase === "open" ? "#how" : phase === "closed" ? "#prizes" : "#winners"}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-fbc-muted hover:text-fbc-white transition-colors"
               >
-                {phase === "open" ? "How it works" : "See the prizes"} <ArrowDown size={14} />
+                {phase === "open" ? "How it works" : phase === "closed" ? "See the prizes" : "Meet the winners"} <ArrowDown size={14} />
               </a>
             </div>
             {phase === "open" && (
@@ -513,6 +642,41 @@ export default function HackathonContent({ serverNow }: { serverNow: number }) {
           </div>
         </div>
       </section>
+
+      {/* ───────── WINNERS (once the hackathon has ended) ───────── */}
+      {phase === "ended" && (
+        <section id="winners" className="relative sec-bg-1 py-16 sm:py-24 scroll-mt-16 overflow-hidden">
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[36rem] h-72 rounded-full bg-[#E5C07B]/10 blur-[120px] pointer-events-none" aria-hidden="true" />
+          <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <AnimateOnScroll>
+              <div className="text-center mb-12">
+                <Eyebrow center>Winners</Eyebrow>
+                <h2 className="font-gigasans font-bold text-3xl md:text-5xl text-fbc-white mb-3">Meet the winners</h2>
+                <p className="text-fbc-muted max-w-lg mx-auto">Three builders, three products live on Serverpod Cloud.</p>
+              </div>
+            </AnimateOnScroll>
+
+            {/* DOM order is 1st → 2nd → 3rd, so they reveal in that order (layout still puts 1st in the middle) */}
+            <motion.div
+              variants={stagger(0.25)}
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, margin: "-80px" }}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
+            >
+              {WINNERS.map((w) => {
+                const p = prizeOf(w.place);
+                return (
+                  <motion.div key={w.place} variants={rise} className={`group flex flex-col ${p.order}`}>
+                    <WinnerCard w={w} />
+                    <Podium p={p} />
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          </div>
+        </section>
+      )}
 
       {/* ───────── TIMELINE ───────── */}
       <section id="timeline" className="relative sec-bg-2 py-16 sm:py-24 scroll-mt-16">
@@ -667,7 +831,8 @@ export default function HackathonContent({ serverNow }: { serverNow: number }) {
         </div>
       </section>
 
-      {/* ───────── PRIZES ───────── */}
+      {/* ───────── PRIZES (the winner cards show them once it has ended) ───────── */}
+      {phase !== "ended" && (
       <section id="prizes" className="relative sec-plain py-16 sm:py-24 scroll-mt-16 overflow-hidden">
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[36rem] h-72 rounded-full bg-[#E5C07B]/10 blur-[120px] pointer-events-none" aria-hidden="true" />
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -689,52 +854,13 @@ export default function HackathonContent({ serverNow }: { serverNow: number }) {
           >
             {PRIZES.map((p) => (
               <motion.div key={p.place} variants={rise} className={`group flex flex-col ${p.order}`}>
-                <div
-                  className="hairline rounded-3xl bg-fbc-card p-6 text-center"
-                  style={
-                    p.featured
-                      ? ({ "--hl": "rgba(229,192,123,0.95)", "--hl-extra": "0 0 40px rgba(229,192,123,0.1)" } as React.CSSProperties)
-                      : undefined
-                  }
-                >
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-semibold uppercase tracking-widest mb-4"
-                    style={{ color: p.color, background: `${p.color}1f` }}
-                  >
-                    {p.featured && <Trophy size={13} />}
-                    {p.place}
-                  </span>
+                <div className="hairline rounded-3xl bg-fbc-card p-6 text-center" style={p.featured ? featuredGlow : undefined}>
+                  <div className="mb-4"><PlaceChip p={p} /></div>
                   <p className="font-gigasans font-bold text-4xl sm:text-5xl text-fbc-white leading-none">{p.total}</p>
                   <p className="text-fbc-muted text-xs mt-2 mb-5">total value</p>
-                  <div className="grid grid-cols-2 gap-2 text-left">
-                    <div className="hairline rounded-xl bg-fbc-navy/40 px-3 py-2">
-                      <p className="text-fbc-muted text-[10px] uppercase tracking-wider">Cash</p>
-                      <p className="font-gigasans font-semibold text-fbc-white">{p.cash}</p>
-                    </div>
-                    <div className="hairline rounded-xl bg-fbc-navy/40 px-3 py-2">
-                      <p className="text-fbc-muted text-[10px] uppercase tracking-wider">Cloud credits</p>
-                      <p className="font-gigasans font-semibold text-fbc-white">{p.credits}</p>
-                    </div>
-                  </div>
+                  <PrizeBoxes p={p} />
                 </div>
-                {/* podium block: fill and border both fade out towards the bottom; faded, tilted 1st / 2nd / 3rd */}
-                <motion.div
-                  variants={grow}
-                  className={`grad-ring hidden sm:flex relative mt-3 rounded-t-2xl items-center justify-center overflow-hidden origin-bottom ${p.podium}`}
-                  style={{
-                    background: `linear-gradient(to bottom, ${p.color}26, transparent)`,
-                    "--ring-w": "1px",
-                    "--ring-bg": `linear-gradient(to bottom, ${p.color}, transparent)`,
-                  } as React.CSSProperties}
-                  aria-hidden="true"
-                >
-                  <span
-                    className="font-gigasans font-black text-7xl leading-none select-none opacity-[0.12]"
-                    style={{ color: p.color, transform: "rotate(-30deg)" }}
-                  >
-                    {p.place}
-                  </span>
-                </motion.div>
+                <Podium p={p} />
               </motion.div>
             ))}
           </motion.div>
@@ -744,6 +870,7 @@ export default function HackathonContent({ serverNow }: { serverNow: number }) {
           </p>
         </div>
       </section>
+      )}
 
       {/* ───────── FINAL CTA ───────── */}
       <section className="relative sec-bg-1 py-20 sm:py-24 overflow-hidden">
